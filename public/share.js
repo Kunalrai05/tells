@@ -23,11 +23,17 @@ export async function shareReport(state, send = fetch) {
   const message = $("#shareMessage");
   const link = $("#shareLink");
   const copy = $("#copyShareBtn");
+  // Disabling the button drops its focus. Remember it, and whether the user clicks elsewhere meanwhile.
+  const hadFocus = document.activeElement === button;
+  let clicked = false;
+  const onPointerDown = () => { clicked = true; };
+  document.addEventListener("pointerdown", onPointerDown, true);
   button.disabled = true;
   out.hidden = false;
   link.hidden = true;
   copy.hidden = true;
   message.textContent = "Creating a private link...";
+  let failed = false;
   try {
     const response = await send("/api/share", {
       method: "POST",
@@ -44,9 +50,14 @@ export async function shareReport(state, send = fetch) {
     link.select();
     return data.url;
   } catch (error) {
+    failed = true;
     message.textContent = `Could not create the link. ${String(error?.message || error)}`;
     return null;
   } finally {
     button.disabled = false;
+    document.removeEventListener("pointerdown", onPointerDown, true);
+    if (failed && hadFocus && !clicked && [button, document.body].includes(document.activeElement)) {
+      button.focus({ preventScroll: true });
+    }
   }
 }
