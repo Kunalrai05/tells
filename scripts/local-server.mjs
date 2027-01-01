@@ -136,7 +136,7 @@ async function serveAsset(request) {
   const relativePath = relative(publicRoot, filePath);
 
   if (relativePath.startsWith("..") || isAbsolute(relativePath)) {
-    return new Response("Not found", { status: 404 });
+    return notFoundPage();
   }
 
   try {
@@ -151,6 +151,17 @@ async function serveAsset(request) {
       return new Response(null, { status: 307, headers: { location: `${url.pathname}/${url.search}` } });
     }
     if (error?.code !== "ENOENT") throw error;
+    return notFoundPage();
+  }
+}
+
+// Mirrors Workers Assets with not_found_handling "404-page" (wrangler.json):
+// an unknown address answers with public/404.html and a 404 status.
+async function notFoundPage() {
+  try {
+    const content = await readFile(join(publicRoot, "404.html"));
+    return new Response(content, { status: 404, headers: { "content-type": CONTENT_TYPES[".html"] } });
+  } catch {
     return new Response("Not found", { status: 404 });
   }
 }

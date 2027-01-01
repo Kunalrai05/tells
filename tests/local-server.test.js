@@ -46,6 +46,16 @@ describe("local server over HTTP", () => {
     expect(await stub.text()).toBe("");
   });
 
+  it("answers an unknown page address with the 404 page and a 404 status", async () => {
+    const response = await fetch(`${local.origin}/checks/nope/`);
+    expect(response.status).toBe(404);
+    const body = await response.text();
+    expect(body).toContain("Page not found");
+    expect(body).toContain('href="/"');
+    expect(body).toContain('href="/checks/"');
+    expect(body).toContain('href="/insights/"');
+  });
+
   it("serves /checks/ as its index page and redirects /checks to it", async () => {
     expect((await fetch(`${local.origin}/checks/`)).status).toBe(200);
     const redirect = await fetch(`${local.origin}/checks`, { redirect: "manual" });
